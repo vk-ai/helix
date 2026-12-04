@@ -8,6 +8,10 @@ Helix versions follow [SemVer](https://semver.org/).
 
 ### Added
 
+- CLI `helix atlas list|pin|unpin|verify` for digest-pinned tools in `atlas/pins.json`.
+  `helix hands run` classifies modules: trusted pins run unrestricted (unless fuel is set);
+  unsigned or drifted tools are marked untrusted and receive the default fuel cap.
+
 - CLI `helix hands run` wires the Wasmtime Hands host (plot-scoped FS only,
   deny-by-default WASI, optional fuel). Guest sees only `/plot`. (helix-hands
   crate already existed.)

@@ -62,10 +62,7 @@ pub fn go() -> anyhow::Result<()> {
         Commands::Grant { cmd } => cmd_grant(cmd)?,
         Commands::Token { cmd } => cmd_token(cmd)?,
         Commands::Hands { cmd } => cmd_hands(cmd)?,
-        Commands::Atlas { cmd } => {
-            let _ = cmd;
-            anyhow::bail!("atlas: restore full CLI handlers (tracked)");
-        }
+        Commands::Atlas { cmd } => cmd_atlas(cmd)?,
         Commands::Plot { cmd } => {
             let _ = cmd;
             anyhow::bail!("plot: restore full CLI handlers (tracked)");
@@ -327,7 +324,27 @@ fn cmd_hands(cmd: HandsCmd) -> anyhow::Result<()> {
             let plot_dir = home.plot_dir(&plot)?;
             let wasm = std::fs::read(&module)
                 .map_err(|e| anyhow::anyhow!("failed to read module {}: {e}", module.display()))?;
+            let atlas = helix_atlas::Atlas::open(home.clone());
+            let trust = atlas.classify(
+                &wasm,
+                module.to_str(),
+            )?;
             let mut cfg = helix_hands::HandsConfig::for_plot(&plot_dir).with_inherit_stdio(true);
+            match &trust {
+                helix_atlas::Trust::Trusted { name, .. } => {
+                    eprintln!("atlas: trusted pin '{name}'");
+                }
+                helix_atlas::Trust::Untrusted {
+                    reason,
+                    fuel_cap,
+                    ..
+                } => {
+                    eprintln!("atlas: untrusted ({reason}); fuel cap {fuel_cap}");
+                    if fuel.is_none() {
+                        cfg = cfg.with_fuel(*fuel_cap);
+                    }
+                }
+            }
             if let Some(f) = fuel {
                 cfg = cfg.with_fuel(f);
             }
@@ -346,6 +363,39 @@ fn cmd_hands(cmd: HandsCmd) -> anyhow::Result<()> {
             if result.exit_code != 0 {
                 anyhow::bail!("module exited with {}", result.exit_code);
             }
+        }
+    }
+    Ok(())
+}
+
+fn cmd_atlas(cmd: AtlasCmd) -> anyhow::Result<()> {
+    let home = HelixHome::resolve()?;
+    let atlas = helix_atlas::Atlas::open(home);
+    match cmd {
+        AtlasCmd::List => {
+            for pin in atlas.list()? {
+                let short = if pin.sha256.len() >= 12 {
+                    &pin.sha256[..12]
+                } else {
+                    &pin.sha256
+                };
+                println!(
+                    "{}  trusted={}  sha256={}  path={}",
+                    pin.name, pin.trusted, short, pin.path
+                );
+            }
+        }
+        AtlasCmd::Pin { name, path } => {
+            let pin = atlas.pin(&name, &path)?;
+            println!("pinned {}  sha256={}", pin.name, pin.sha256);
+        }
+        AtlasCmd::Unpin { name } => {
+            atlas.unpin(&name)?;
+            println!("unpinned {name}");
+        }
+        AtlasCmd::Verify { name } => {
+            let pin = atlas.verify_name(&name)?;
+            println!("verified {}  sha256={}", pin.name, pin.sha256);
         }
     }
     Ok(())
