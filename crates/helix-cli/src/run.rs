@@ -63,10 +63,7 @@ pub fn go() -> anyhow::Result<()> {
         Commands::Token { cmd } => cmd_token(cmd)?,
         Commands::Hands { cmd } => cmd_hands(cmd)?,
         Commands::Atlas { cmd } => cmd_atlas(cmd)?,
-        Commands::Plot { cmd } => {
-            let _ = cmd;
-            anyhow::bail!("plot: restore full CLI handlers (tracked)");
-        }
+        Commands::Plot { cmd } => cmd_plot(cmd)?,
         Commands::Files { cmd } => cmd_files(cmd)?,
         Commands::Mail { cmd } => cmd_mail(cmd)?,
         Commands::Browser { cmd } => browser::run(cmd)?,
@@ -396,6 +393,51 @@ fn cmd_atlas(cmd: AtlasCmd) -> anyhow::Result<()> {
         AtlasCmd::Verify { name } => {
             let pin = atlas.verify_name(&name)?;
             println!("verified {}  sha256={}", pin.name, pin.sha256);
+        }
+    }
+    Ok(())
+}
+
+fn cmd_plot(cmd: PlotCmd) -> anyhow::Result<()> {
+    let home = HelixHome::resolve()?;
+    match cmd {
+        PlotCmd::Commit { message, plot } => {
+            let meta = home.plot_commit(&plot, message.as_deref())?;
+            println!(
+                "committed {}  files={}  plot={plot}",
+                meta.id, meta.file_count
+            );
+            if let Some(m) = &meta.message {
+                println!("message: {m}");
+            }
+        }
+        PlotCmd::List { plot } => {
+            for c in home.plot_list(&plot)? {
+                let short = if c.id.len() >= 12 { &c.id[..12] } else { &c.id };
+                let msg = c.message.as_deref().unwrap_or("");
+                println!(
+                    "{}  {}  files={}  {}",
+                    short, c.created_at, c.file_count, msg
+                );
+            }
+        }
+        PlotCmd::Rewind { prefix, plot } => {
+            let meta = home.plot_rewind(&plot, &prefix)?;
+            println!("rewound to {}  plot={plot}", meta.id);
+        }
+        PlotCmd::Status { plot } => {
+            let (head, working) = home.plot_status(&plot)?;
+            match head {
+                Some(h) if h == working => {
+                    println!("plot={plot}  HEAD={h}  clean");
+                }
+                Some(h) => {
+                    println!("plot={plot}  HEAD={h}  dirty  working={working}");
+                }
+                None => {
+                    println!("plot={plot}  HEAD=(none)  working={working}");
+                }
+            }
         }
     }
     Ok(())
