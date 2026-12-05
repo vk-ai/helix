@@ -8,6 +8,8 @@ Helix versions follow [SemVer](https://semver.org/).
 
 ### Added
 
+- CLI `helix plot commit|list|rewind|status` for content-addressed plot snapshots under `plots/<id>/.helix/commits/` (backed by helix-memory).
+
 - CLI `helix atlas list|pin|unpin|verify` for digest-pinned tools in `atlas/pins.json`.
   `helix hands run` classifies modules: trusted pins run unrestricted (unless fuel is set);
   unsigned or drifted tools are marked untrusted and receive the default fuel cap.
