@@ -9,8 +9,7 @@ can open, edit, and delete. The model never sees API keys or passwords.
 > Status: **early slice**. Daemon, CLI, charter packs, Loom, memory write,
 > preferences, Reliquary, Ask grants, capability tokens (CLI + daemon),
 > Switch, Hands, Atlas, plot commits, plot files, mail, desk page, and browser
-> profile pane work today. Workshop Apprentice is optional and off the default
-> path (workshop pack only).
+> profile pane work today. Workshop Apprentice is optional and off the default path (workshop pack only).
 
 [Architecture](docs/ARCHITECTURE.md) · [Threat model](docs/THREAT-MODEL.md) ·
 [Install](#install) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
@@ -26,6 +25,16 @@ helix token issue --rights plot.read,local.model --ttl 3600
 helix token attenuate '<json>' --keep plot.read
 helix token verify '<json>' --require plot.read
 helix token show '<json>'
+```
+
+Plot commits (content-addressed snapshots of the active plot):
+
+```bash
+helix init
+helix plot commit -m "note v1"
+helix plot list
+helix plot status
+helix plot rewind <12-char-prefix>
 ```
 
 Hands (Wasmtime host; plot-scoped FS only, deny-by-default WASI):
